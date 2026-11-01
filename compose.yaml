@@ -1,0 +1,56 @@
+name: php
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
+    volumes:
+      # Postgres 18+ keeps its data in a versioned folder under this path.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Checking over TCP avoids a false pass while first-run setup is underway.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    volumes:
+      - ./api:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${API_PORT:-7041}:80"
+    command: sh -c "php migrate.php && exec apache2-foreground"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: node:24-slim
+    # Matches UID 1000 on the host, so generated files stay owned by you.
+    user: node
+    init: true
+    working_dir: /app
+    # node_modules lives in the bind mount so the editor can read its types.
+    volumes:
+      - ./web:/app
+    environment:
+      API_PROXY_TARGET: http://api
+    ports:
+      - "127.0.0.1:${WEB_PORT:-7040}:5173"
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
+    depends_on:
+      - api
+
+volumes:
+  db-data:
