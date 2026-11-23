@@ -43,6 +43,7 @@ Desktop database tools can connect to `localhost:5434` with the credentials in `
 | --- | --- |
 | `web/src/notes/view.tsx` | The page's markup |
 | `web/src/notes/viewstate.ts` | A hook holding the notes, form state and actions |
+| `web/src/notes/editor.tsx` | The TipTap rich-text editor for each note's body, which autosaves |
 | `web/src/notes/endpoints/` | One `fetch` call per API operation |
 | `web/src/notes/models/note.ts` | The `Note` type, matching the API's JSON |
 | `web/src/shared/http.ts` | The `fetch` wrapper every feature uses |

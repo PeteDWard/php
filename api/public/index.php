@@ -37,6 +37,17 @@ try {
     } elseif ($method === 'POST' && preg_match('#^/api/notes/(\d{1,9})/toggle$#', $path, $match)) {
         $note = $notes->toggle((int) $match[1]);
         $note ? respond(200, $note) : respond(404);
+    } elseif ($method === 'PUT' && preg_match('#^/api/notes/(\d{1,9})/body$#', $path, $match)) {
+        // Decoded as objects, so the document is stored exactly as the editor sent it.
+        $input = json_decode(file_get_contents('php://input'));
+        $body = $input->body ?? null;
+
+        if (!$body instanceof stdClass || ($body->type ?? null) !== 'doc') {
+            respond(400, ['error' => 'Body must be an editor document']);
+        } else {
+            $note = $notes->updateBody((int) $match[1], $body);
+            $note ? respond(200, $note) : respond(404);
+        }
     } elseif ($method === 'DELETE' && preg_match('#^/api/notes/(\d{1,9})$#', $path, $match)) {
         respond($notes->delete((int) $match[1]) ? 204 : 404);
     } else {

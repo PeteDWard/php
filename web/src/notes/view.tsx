@@ -1,3 +1,4 @@
+import { NoteEditor } from './editor'
 import { useNotesViewState } from './viewstate'
 
 export function NotesView() {
@@ -32,6 +33,7 @@ export function NotesView() {
               <button type="button" onClick={() => remove(note.id)}>
                 Delete
               </button>
+              <NoteEditor id={note.id} body={note.body} />
             </li>
           ))}
         </ul>
