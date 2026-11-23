@@ -10,6 +10,8 @@ final readonly class Note
         public string $title,
         public bool $done,
         public string $createdAt,
+        // The TipTap editor's document. Null until the note is first edited.
+        public ?object $body,
     ) {
     }
 
@@ -17,14 +19,17 @@ final readonly class Note
     {
         $createdAt = new DateTimeImmutable($row['created_at']);
 
-        return new self($row['id'], $row['title'], $row['done'], $createdAt->format(DATE_RFC3339_EXTENDED));
+        // Decoded as objects rather than arrays, so an empty {} doesn't come back as [].
+        $body = $row['body'] === null ? null : json_decode($row['body'], flags: JSON_THROW_ON_ERROR);
+
+        return new self($row['id'], $row['title'], $row['done'], $createdAt->format(DATE_RFC3339_EXTENDED), $body);
     }
 }
 
 // All the SQL lives here. PDO runs it and each row is mapped onto a Note.
 final class NoteRepository
 {
-    private const COLUMNS = 'id, title, done, created_at';
+    private const COLUMNS = 'id, title, done, created_at, body';
 
     public function __construct(private PDO $pdo)
     {
@@ -52,6 +57,15 @@ final class NoteRepository
     {
         $statement = $this->pdo->prepare('UPDATE notes SET done = NOT done WHERE id = :id RETURNING ' . self::COLUMNS);
         $statement->execute(['id' => $id]);
+        $row = $statement->fetch();
+
+        return $row ? Note::fromRow($row) : null;
+    }
+
+    public function updateBody(int $id, object $body): ?Note
+    {
+        $statement = $this->pdo->prepare('UPDATE notes SET body = :body WHERE id = :id RETURNING ' . self::COLUMNS);
+        $statement->execute(['id' => $id, 'body' => json_encode($body, JSON_THROW_ON_ERROR)]);
         $row = $statement->fetch();
 
         return $row ? Note::fromRow($row) : null;
