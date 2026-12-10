@@ -1,4 +1,4 @@
-# PHP + PDO + Postgres
+# PHP Notes Example
 
 A framework-free PHP API with a React UI, running entirely in Docker. Neither PHP nor Node needs to be installed on the host.
 
